@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>乘法結果積木產生器</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background: #f4f6fb;
+      color: #1f2937;
+    }
+    .app {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    .panel {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+      margin-bottom: 20px;
+    }
+    h1, h2, h3, p { margin-top: 0; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: end;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 140px;
+    }
+    label {
+      font-weight: 700;
+    }
+    input[type="number"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 18px;
+    }
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      background: #2563eb;
+      color: white;
+    }
+    button:hover { filter: brightness(0.95); }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .muted {
+      color: #64748b;
+      font-size: 14px;
+    }
+    .counter {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .results {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .result-card {
+      border: 1px solid #dbe4f0;
+      border-radius: 14px;
+      padding: 14px;
+      background: #fcfdff;
+    }
+    .result-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: start;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .result-title {
+      font-weight: 800;
+      font-size: 18px;
+    }
+    .result-sub {
+      color: #64748b;
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .btn-light { background: #e2e8f0; color: #0f172a; }
+    .btn-danger { background: #ef4444; }
+    .blocks {
+      --block-size: 24px;
+      --block-gap: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-start;
+      max-width: 100%;
+      max-height: 66vh;
+      overflow: auto;
+    }
+    .blocks.normal {
+      width: 100%;
+    }
+    .blocks.merged {
+      width: 100%;
+    }
+    .group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--block-gap);
+      padding: 8px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      background: #ffffff;
+      max-width: 100%;
+    }
+    .pair {
+      display: flex;
+      flex-direction: column;
+      gap: var(--block-gap);
+      flex: 0 0 auto;
+    }
+    .block {
+      width: var(--block-size);
+      height: var(--block-size);
+      border: 1px solid #94a3b8;
+      border-radius: 4px;
+    }
+    .block.red { background: #ef4444; border-color: #dc2626; }
+    .block.white { background: #ffffff; }
+    .merge-note {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #475569;
+    }
+    .empty {
+      padding: 24px;
+      text-align: center;
+      color: #64748b;
+      border: 2px dashed #cbd5e1;
+      border-radius: 14px;
+      background: #f8fafc;
+    }
+    @media (max-width: 640px) {
+      .app { padding: 14px; }
+      .panel { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="panel">
+      <h1>乘法結果積木產生器</h1>
+      <p class="muted">依據目前需求：兩個輸入值皆不可超過 20，結果以方格呈現；每組結果最多可保留 4 組。fileciteturn0file0</p>
+      <div class="controls">
+        <div class="field">
+          <label for="numA">第一個數字</label>
+          <input id="numA" type="number" min="0" max="20" step="1" value="3" />
+        </div>
+        <div class="field">
+          <label for="numB">第二個數字</label>
+          <input id="numB" type="number" min="0" max="20" step="1" value="4" />
+        </div>
+        <div class="field">
+          <button id="generateBtn">產生結果</button>
+        </div>
+        <div class="field">
+          <div class="counter">目前保留：<span id="countText">0</span> / 4</div>
+        </div>
+      </div>
+      <p class="muted" id="message">請輸入兩個數字後，按下「產生結果」。</p>
+    </section>
+
+    <section class="panel">
+      <h2>結果區</h2>
+      <div id="results" class="results"></div>
+    </section>
+  </div>
+
+  <script>
+    const numA = document.getElementById('numA');
+    const numB = document.getElementById('numB');
+    const generateBtn = document.getElementById('generateBtn');
+    const resultsEl = document.getElementById('results');
+    const countText = document.getElementById('countText');
+    const messageEl = document.getElementById('message');
+
+    let resultItems = [];
+    let nextId = 1;
+
+    function clampValue(input) {
+      let value = Number(input.value);
+      if (Number.isNaN(value)) value = 0;
+      if (value < 0) value = 0;
+      if (value > 20) value = 20;
+      input.value = value;
+      return value;
+    }
+
+    function buildPairs(countPerGroup) {
+      const pairs = [];
+      const redCount = countPerGroup - (countPerGroup % 2 === 1 ? 1 : 0);
+      const whiteCount = countPerGroup % 2;
+
+      const pairCount = redCount / 2;
+      for (let i = 0; i < pairCount; i++) {
+        pairs.push(['red', 'red']);
+      }
+
+      if (whiteCount === 1) {
+        pairs.push(['white']);
+      }
+
+      return pairs;
+    }
+
+    function buildMergedWhitePairs(groupCount) {
+      const mergedWhitePairs = [];
+      const whitePairCount = Math.floor(groupCount / 2);
+      const whiteRemainder = groupCount % 2;
+
+      for (let i = 0; i < whitePairCount; i++) {
+        mergedWhitePairs.push(['white', 'white']);
+      }
+
+      if (whiteRemainder === 1) {
+        mergedWhitePairs.push(['white']);
+      }
+
+      return mergedWhitePairs;
+    }
+
+    function getAdaptiveBlockSize(item) {
+      const estimatedPairsPerGroup = Math.ceil(item.a / 2);
+      const estimatedGroupCount = item.b + (item.merged && item.a % 2 === 1 ? 1 : 0);
+      const estimatedUnits = estimatedPairsPerGroup * estimatedGroupCount;
+
+      if (estimatedUnits >= 120) return { size: 12, gap: 3 };
+      if (estimatedUnits >= 80) return { size: 14, gap: 4 };
+      if (estimatedUnits >= 48) return { size: 16, gap: 5 };
+      if (estimatedUnits >= 24) return { size: 20, gap: 6 };
+      return { size: 24, gap: 8 };
+    }
+
+    function render() {
+      countText.textContent = resultItems.length;
+      generateBtn.disabled = resultItems.length >= 4;
+
+      if (resultItems.length === 0) {
+        resultsEl.innerHTML = '<div class="empty">目前沒有結果。請先產生一組乘法結果。</div>';
+        return;
+      }
+
+      resultsEl.innerHTML = '';
+
+      [...resultItems].reverse().forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'result-card';
+
+        const head = document.createElement('div');
+        head.className = 'result-head';
+
+        const info = document.createElement('div');
+        info.innerHTML = `
+          <div class="result-title">${item.a} × ${item.b} = ${item.total}</div>
+          <div class="result-sub">每組 ${item.a} 格，共複製 ${item.b} 組｜模式：${item.merged ? '合併後' : '原始顯示'}</div>
+        `;
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.className = 'btn-danger';
+        deleteBtn.textContent = '✕';
+        deleteBtn.title = '刪除此結果';
+        deleteBtn.addEventListener('click', () => {
+          resultItems = resultItems.filter(r => r.id !== item.id);
+          messageEl.textContent = '已刪除一組結果。';
+          render();
+        });
+
+        head.appendChild(info);
+        head.appendChild(deleteBtn);
+
+        const actions = document.createElement('div');
+        actions.className = 'actions';
+
+        const mergeBtn = document.createElement('button');
+        mergeBtn.className = 'btn-light';
+        mergeBtn.textContent = '合併';
+        mergeBtn.disabled = item.merged;
+        mergeBtn.addEventListener('click', () => {
+          item.previousMerged = item.merged;
+          item.merged = true;
+          messageEl.textContent = `已將 ${item.a} × ${item.b} 的結果切換為合併顯示。`;
+          render();
+        });
+
+        const restoreBtn = document.createElement('button');
+        restoreBtn.className = 'btn-light';
+        restoreBtn.textContent = '復原';
+        restoreBtn.disabled = !item.merged;
+        restoreBtn.addEventListener('click', () => {
+          item.merged = false;
+          messageEl.textContent = `已將 ${item.a} × ${item.b} 的結果復原。`;
+          render();
+        });
+
+        actions.appendChild(mergeBtn);
+        actions.appendChild(restoreBtn);
+
+        const blocksWrap = document.createElement('div');
+        blocksWrap.className = `blocks ${item.merged ? 'merged' : 'normal'}`;
+        const adaptive = getAdaptiveBlockSize(item);
+        blocksWrap.style.setProperty('--block-size', `${adaptive.size}px`);
+        blocksWrap.style.setProperty('--block-gap', `${adaptive.gap}px`);
+
+        if (item.merged) {
+          const whitePairs = item.a % 2 === 1 ? buildMergedWhitePairs(item.b) : [];
+          const redPairs = buildPairs(item.a).filter(pairTypes => pairTypes.every(type => type === 'red'));
+
+          for (let groupIndex = 0; groupIndex < item.b; groupIndex++) {
+            const group = document.createElement('div');
+            group.className = 'group';
+
+            redPairs.forEach(pairTypes => {
+              const pair = document.createElement('div');
+              pair.className = 'pair';
+
+              pairTypes.forEach(type => {
+                const block = document.createElement('div');
+                block.className = `block ${type}`;
+                pair.appendChild(block);
+              });
+
+              group.appendChild(pair);
+            });
+
+            blocksWrap.appendChild(group);
+          }
+
+          if (whitePairs.length > 0) {
+            const whiteGroup = document.createElement('div');
+            whiteGroup.className = 'group';
+
+            whitePairs.forEach(pairTypes => {
+              const pair = document.createElement('div');
+              pair.className = 'pair';
+
+              pairTypes.forEach(type => {
+                const block = document.createElement('div');
+                block.className = `block ${type}`;
+                pair.appendChild(block);
+              });
+
+              whiteGroup.appendChild(pair);
+            });
+
+            blocksWrap.appendChild(whiteGroup);
+          }
+        } else {
+          for (let groupIndex = 0; groupIndex < item.b; groupIndex++) {
+            const group = document.createElement('div');
+            group.className = 'group';
+
+            const blockPairs = buildPairs(item.a);
+            blockPairs.forEach(pairTypes => {
+              const pair = document.createElement('div');
+              pair.className = 'pair';
+
+              pairTypes.forEach(type => {
+                const block = document.createElement('div');
+                block.className = `block ${type}`;
+                pair.appendChild(block);
+              });
+
+              group.appendChild(pair);
+            });
+
+            blocksWrap.appendChild(group);
+          }
+        }
+
+        const note = document.createElement('div');
+        note.className = 'merge-note';
+        note.textContent = item.merged
+          ? '合併狀態：紅色格子保留原本排列，只調整白色格子；所有白色格子會集中後獨立成一組，並以每兩個重新排成一列。'
+          : '原始狀態：第一個數字是每組格數，第二個數字是重複組數。';
+
+        card.appendChild(head);
+        card.appendChild(actions);
+        card.appendChild(blocksWrap);
+        card.appendChild(note);
+
+        resultsEl.appendChild(card);
+      });
+    }
+
+    generateBtn.addEventListener('click', () => {
+      const a = clampValue(numA);
+      const b = clampValue(numB);
+
+      if (resultItems.length >= 4) {
+        messageEl.textContent = '最多只能保留 4 組結果，請先刪除一組後再新增。';
+        render();
+        return;
+      }
+
+      const item = {
+        id: nextId++,
+        a,
+        b,
+        total: a * b,
+        merged: false,
+        previousMerged: false
+      };
+
+      resultItems.push(item);
+      messageEl.textContent = `已新增結果：${a} × ${b} = ${a * b}`;
+      render();
+    });
+
+    numA.addEventListener('change', () => clampValue(numA));
+    numB.addEventListener('change', () => clampValue(numB));
+
+    render();
+  </script>
+</body>
+</html>
